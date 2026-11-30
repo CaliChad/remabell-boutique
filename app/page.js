@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { products, categories, productSlug, slugify } from '../lib/products';
 import { getCart, addToCart, removeFromCart, updateQuantity, getCartCount, generateCartWhatsAppLink, generateProductWhatsAppLink } from '../lib/cart';
-import { isDiscountActive, getDiscountedPrice, getTimeRemaining, DISCOUNT_AMOUNT } from '../lib/discount';
+import { getDiscountCampaignStatus, getDiscountedPrice, getDiscountAmountNumber, getTimeRemaining, DISCOUNT_PERCENT } from '../lib/discount';
 
 export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState('All Products');
@@ -19,8 +19,10 @@ export default function Home() {
   const [consultationEmail, setConsultationEmail] = useState('');
   const [consultationEmailError, setConsultationEmailError] = useState('');
   const [bannerDismissed, setBannerDismissed] = useState(false);
-  const [countdown, setCountdown] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0, expired: false });
-  const discountActive = isDiscountActive();
+  const [countdown, setCountdown] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0, expired: false, upcoming: false });
+  const campaignStatus = getDiscountCampaignStatus();
+  const campaignVisible = campaignStatus !== 'ended';
+  const discountActive = campaignStatus === 'active';
   const brands = ['The Ordinary', 'CeraVe', 'Neutrogena', 'La Roche-Posay', 'Clean & Clear'];
   const PRODUCTS_PER_LOAD = 24;
 
@@ -43,14 +45,18 @@ export default function Home() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Countdown timer for discount banner
+  // Countdown to the sale start or end, using the campaign's Nigeria-time boundaries.
   useEffect(() => {
-    if (!discountActive) return;
+    if (!campaignVisible) return;
+    const initialUpdate = setTimeout(() => setCountdown(getTimeRemaining()), 0);
     const timer = setInterval(() => {
       setCountdown(getTimeRemaining());
     }, 1000);
-    return () => clearInterval(timer);
-  }, [discountActive]);
+    return () => {
+      clearTimeout(initialUpdate);
+      clearInterval(timer);
+    };
+  }, [campaignVisible]);
 
   // Load Paystack inline script
   useEffect(() => {
@@ -188,27 +194,29 @@ export default function Home() {
       {/* Google Fonts */}
       <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 
-      {/* Discount Campaign Banner */}
-      {discountActive && !bannerDismissed && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100, background: 'linear-gradient(135deg, #D4AF37, #C9B98F, #D4AF37)', padding: '12px 24px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '16px', flexWrap: 'wrap', boxShadow: '0 4px 20px rgba(212,175,55,0.3)', animation: 'slideDown 0.5s ease' }}>
+      {/* December Glow Sale Banner */}
+      {campaignVisible && !bannerDismissed && (
+        <div className="campaign-banner">
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
-            <span style={{ fontSize: '18px' }}>🔥</span>
-            <span style={{ fontSize: '14px', fontWeight: 700, color: '#2C2C2C', letterSpacing: '0.02em' }}>LIMITED-TIME SALE — ₦500 OFF Every Product!</span>
-            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+            <span style={{ fontSize: '17px' }}>✨</span>
+            <span className="campaign-banner-copy">DECEMBER GLOW SALE — {DISCOUNT_PERCENT}% OFF ALL PRODUCTS · 1–3 DECEMBER</span>
+            <span className="campaign-banner-copy-mobile">DECEMBER GLOW SALE · {DISCOUNT_PERCENT}% OFF · DEC 1–3</span>
+            <div className="campaign-banner-countdown">
+              <span style={{ fontSize: '10px', color: '#F8E8B0', fontWeight: 600, marginRight: '2px' }}>{countdown.upcoming ? 'Starts in' : 'Ends in'}</span>
               {[{ val: countdown.days, label: 'd' }, { val: countdown.hours, label: 'h' }, { val: countdown.minutes, label: 'm' }, { val: countdown.seconds, label: 's' }].map((t, i) => (
                 <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
-                  <span style={{ background: '#2C2C2C', color: 'white', padding: '4px 6px', borderRadius: '4px', fontSize: '13px', fontWeight: 700, fontFamily: 'monospace', minWidth: '28px', textAlign: 'center' }}>{String(t.val).padStart(2, '0')}</span>
-                  <span style={{ fontSize: '11px', color: '#2C2C2C', fontWeight: 600 }}>{t.label}</span>
+                  <span style={{ background: '#F8E8B0', color: '#12352D', padding: '4px 6px', borderRadius: '4px', fontSize: '12px', fontWeight: 700, fontFamily: 'monospace', minWidth: '26px', textAlign: 'center' }}>{String(t.val).padStart(2, '0')}</span>
+                  <span style={{ fontSize: '10px', color: '#F8E8B0', fontWeight: 600 }}>{t.label}</span>
                 </span>
               ))}
             </div>
           </div>
-          <button onClick={() => setBannerDismissed(true)} style={{ background: 'rgba(0,0,0,0.15)', border: 'none', borderRadius: '50%', width: '28px', height: '28px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: '#2C2C2C', fontSize: '16px', fontWeight: 700, lineHeight: 1 }} aria-label="Dismiss banner">✕</button>
+          <button onClick={() => setBannerDismissed(true)} style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(248,232,176,0.35)', borderRadius: '50%', width: '27px', height: '27px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: '#F8E8B0', fontSize: '14px', fontWeight: 700, lineHeight: 1 }} aria-label="Dismiss sale banner">✕</button>
         </div>
       )}
 
       {/* Header */}
-      <header style={{ position: 'fixed', top: discountActive && !bannerDismissed ? '48px' : 0, left: 0, right: 0, zIndex: 50, background: 'rgba(250,248,245,0.95)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(201,185,143,0.2)', transition: 'top 0.3s ease' }}>
+      <header className={campaignVisible && !bannerDismissed ? 'site-header campaign-header' : 'site-header'}>
         <nav style={{ maxWidth: '1280px', margin: '0 auto', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '80px' }}>
           <a href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
             <div style={{ width: '48px', height: '48px', background: 'linear-gradient(135deg,#2C5F5D,#1F4A48)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(44,95,93,0.2)' }}>
@@ -300,7 +308,7 @@ export default function Home() {
                   {/* Alternative: WhatsApp Order */}
                   <div style={{ textAlign: 'center' }}>
                     <p style={{ fontSize: '12px', color: '#6B6B6B', marginBottom: '8px' }}>Or order via WhatsApp:</p>
-                    <a href={generateCartWhatsAppLink(cart)} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '10px 20px', background: '#25D36620', border: '1px solid #25D366', color: '#25D366', borderRadius: '8px', fontSize: '13px', fontWeight: 600, textDecoration: 'none' }}>
+                    <a href={generateCartWhatsAppLink(cart, '', discountActive)} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '10px 20px', background: '#25D36620', border: '1px solid #25D366', color: '#25D366', borderRadius: '8px', fontSize: '13px', fontWeight: 600, textDecoration: 'none' }}>
                       <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" /></svg>
                       WhatsApp Order
                     </a>
@@ -312,13 +320,22 @@ export default function Home() {
         </div>
       )}
 
-      <main style={{ paddingTop: discountActive && !bannerDismissed ? '128px' : '80px', transition: 'padding-top 0.3s ease' }}>
+      <main className={campaignVisible && !bannerDismissed ? 'campaign-main' : 'site-main'}>
         {/* Hero */}
         <section style={{ background: 'linear-gradient(180deg,#FAF8F5 0%,#E8EDE8 100%)', padding: '64px 24px', textAlign: 'center' }}>
           <div style={{ maxWidth: '800px', margin: '0 auto' }}>
             <p style={{ fontSize: '12px', color: '#6B6B6B', textTransform: 'uppercase', letterSpacing: '0.2em', marginBottom: '16px' }}>Lagos Premier Skincare Destination</p>
             <h1 style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: 'clamp(36px,6vw,56px)', fontWeight: 600, color: '#2C2C2C', lineHeight: 1.1, marginBottom: '16px' }}>100% Verified & Authentic<br /><span style={{ fontStyle: 'italic' }}>Skincare Excellence</span></h1>
             <p style={{ fontSize: '16px', color: '#C9B98F', marginBottom: '24px', transition: 'opacity 0.5s' }}>Featuring: <strong>{brands[brandIndex]}</strong></p>
+
+            {campaignVisible && (
+              <div className="glow-sale-card">
+                <span className="glow-sale-kicker">December Glow Sale</span>
+                <strong className="glow-sale-offer">{DISCOUNT_PERCENT}% OFF ALL PRODUCTS</strong>
+                <span className="glow-sale-dates">1–3 December 2026 · Nigeria time</span>
+                <a href="#products" className="glow-sale-link">Shop the collection <span aria-hidden="true">→</span></a>
+              </div>
+            )}
 
             {/* Search */}
             <div style={{ maxWidth: '560px', margin: '0 auto 24px', position: 'relative' }}>
@@ -383,7 +400,7 @@ export default function Home() {
                     <div style={{ position: 'absolute', top: '12px', left: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                       <div style={{ background: 'linear-gradient(135deg,#C9B98F,#D4AF37)', color: 'white', fontSize: '10px', fontWeight: 700, padding: '4px 8px', borderRadius: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>✓ Original</div>
                       {discountActive && (
-                        <div style={{ background: 'linear-gradient(135deg, #EF4444, #DC2626)', color: 'white', fontSize: '10px', fontWeight: 700, padding: '4px 8px', borderRadius: '4px', textTransform: 'uppercase', letterSpacing: '0.05em', animation: 'pulse 2s infinite' }}>Save ₦{DISCOUNT_AMOUNT.toLocaleString()}</div>
+                        <div style={{ background: 'linear-gradient(135deg, #D4AF37, #B68D2C)', color: '#12352D', fontSize: '10px', fontWeight: 700, padding: '4px 8px', borderRadius: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{DISCOUNT_PERCENT}% OFF</div>
                       )}
                     </div>
                   </a>
@@ -396,14 +413,15 @@ export default function Home() {
                     {discountActive ? (
                       <div style={{ marginBottom: '16px' }}>
                         <p style={{ fontSize: '13px', color: '#999', textDecoration: 'line-through', margin: '0 0 2px' }}>{product.price}</p>
-                        <p style={{ fontSize: '18px', fontWeight: 700, color: '#16A34A', margin: 0 }}>{getDiscountedPrice(product.price)}</p>
+                        <p style={{ fontSize: '18px', fontWeight: 700, color: '#2C5F5D', margin: 0 }}>{getDiscountedPrice(product.price)}</p>
+                        <p style={{ fontSize: '11px', color: '#9A7624', margin: '3px 0 0' }}>You save ₦{getDiscountAmountNumber(product.price).toLocaleString('en-NG')}</p>
                       </div>
                     ) : (
                       <p style={{ fontSize: '16px', fontWeight: 700, color: '#2C5F5D', marginBottom: '16px' }}>{product.price}</p>
                     )}
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <button onClick={() => handleAdd(product)} style={{ flex: 1, padding: '12px', background: 'white', border: '2px solid #2C5F5D', borderRadius: '8px', color: '#2C5F5D', fontSize: '12px', fontWeight: 600, cursor: 'pointer', transition: 'all 0.3s' }}>Add to Cart</button>
-                      <a href={generateProductWhatsAppLink(product)} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px 16px', background: '#25D366', borderRadius: '8px' }}>
+                      <a href={generateProductWhatsAppLink(product, discountActive)} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px 16px', background: '#25D366', borderRadius: '8px' }}>
                         <svg width="18" height="18" fill="white" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" /></svg>
                       </a>
                     </div>

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { addToCart, getCartCount, generateProductWhatsAppLink } from '../../../lib/cart';
-import { isDiscountActive, getDiscountedPrice, DISCOUNT_AMOUNT } from '../../../lib/discount';
+import { getDiscountCampaignStatus, getDiscountedPrice, getDiscountAmountNumber, DISCOUNT_PERCENT } from '../../../lib/discount';
 import { productSlug, slugify } from '../../../lib/products';
 
 const priceToNumber = (price) => parseInt(String(price).replace(/[₦,\s]/g, ''), 10) || 0;
@@ -10,10 +10,22 @@ const priceToNumber = (price) => parseInt(String(price).replace(/[₦,\s]/g, '')
 export default function ProductDetail({ product, related }) {
     const [cartCount, setCartCount] = useState(0);
     const [added, setAdded] = useState(false);
-    const discountActive = isDiscountActive();
+    const [campaignStatus, setCampaignStatus] = useState(null);
+    const campaignVisible = campaignStatus !== null && campaignStatus !== 'ended';
+    const discountActive = campaignStatus === 'active';
     const categoryLink = `/?category=${slugify(product.category)}`;
 
     useEffect(() => { setCartCount(getCartCount()); }, []);
+
+    useEffect(() => {
+        const refreshCampaignStatus = () => setCampaignStatus(getDiscountCampaignStatus());
+        const initialUpdate = setTimeout(refreshCampaignStatus, 0);
+        const timer = setInterval(refreshCampaignStatus, 1000);
+        return () => {
+            clearTimeout(initialUpdate);
+            clearInterval(timer);
+        };
+    }, []);
 
     // Tell TikTok and Snapchat which product was viewed, so ads can be measured
     useEffect(() => {
@@ -53,7 +65,7 @@ export default function ProductDetail({ product, related }) {
         });
     };
 
-    const whatsappLink = generateProductWhatsAppLink(product);
+    const whatsappLink = generateProductWhatsAppLink(product, discountActive);
 
     return (
         <div style={{ minHeight: '100vh', background: '#FAF8F5', fontFamily: "'Poppins', sans-serif" }}>
@@ -84,6 +96,14 @@ export default function ProductDetail({ product, related }) {
                 </nav>
             </header>
 
+            {campaignVisible && (
+                <div className="product-sale-strip">
+                    <span>✨ December Glow Sale</span>
+                    <strong>{DISCOUNT_PERCENT}% off all products</strong>
+                    <span>1–3 December 2026 · WAT</span>
+                </div>
+            )}
+
             <main style={{ maxWidth: '1100px', margin: '0 auto', padding: '20px 20px 64px' }}>
                 {/* Breadcrumb */}
                 <nav style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', fontSize: '13px', color: '#6B6B6B', marginBottom: '20px' }}>
@@ -99,7 +119,7 @@ export default function ProductDetail({ product, related }) {
                         <div style={{ position: 'absolute', top: '14px', left: '14px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                             <div style={{ background: 'linear-gradient(135deg,#C9B98F,#D4AF37)', color: 'white', fontSize: '10px', fontWeight: 700, padding: '5px 10px', borderRadius: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>✓ Original</div>
                             {discountActive && (
-                                <div style={{ background: 'linear-gradient(135deg, #EF4444, #DC2626)', color: 'white', fontSize: '10px', fontWeight: 700, padding: '5px 10px', borderRadius: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Save ₦{DISCOUNT_AMOUNT.toLocaleString()}</div>
+                                <div style={{ background: 'linear-gradient(135deg, #D4AF37, #B68D2C)', color: '#12352D', fontSize: '10px', fontWeight: 700, padding: '5px 10px', borderRadius: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{DISCOUNT_PERCENT}% OFF</div>
                             )}
                         </div>
                     </div>
@@ -112,7 +132,7 @@ export default function ProductDetail({ product, related }) {
                             <div style={{ marginBottom: '20px' }}>
                                 <p style={{ fontSize: '16px', color: '#999', textDecoration: 'line-through', margin: '0 0 4px' }}>{product.price}</p>
                                 <p style={{ fontSize: '30px', fontWeight: 700, color: '#16A34A', margin: 0 }}>{getDiscountedPrice(product.price)}</p>
-                                <p style={{ fontSize: '12px', color: '#EF4444', fontWeight: 600, margin: '4px 0 0' }}>🔥 You save ₦{DISCOUNT_AMOUNT.toLocaleString()}!</p>
+                                <p style={{ fontSize: '12px', color: '#9A7624', fontWeight: 600, margin: '4px 0 0' }}>✨ {DISCOUNT_PERCENT}% off — you save ₦{getDiscountAmountNumber(product.price).toLocaleString('en-NG')}!</p>
                             </div>
                         ) : (
                             <p style={{ fontSize: '30px', fontWeight: 700, color: '#2C5F5D', margin: '0 0 20px' }}>{product.price}</p>

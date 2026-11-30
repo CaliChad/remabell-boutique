@@ -82,6 +82,129 @@ body {
     animation: productFadeIn 0.5s ease forwards;
 }
 
+.campaign-banner {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 100;
+    min-height: 56px;
+    padding: 8px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: linear-gradient(110deg, #12352D, #1F4A3C 55%, #12352D);
+    border-bottom: 1px solid rgba(212, 175, 55, 0.7);
+    box-shadow: 0 4px 20px rgba(18, 53, 45, 0.2);
+}
+
+.campaign-banner-copy {
+    color: #F8E8B0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.campaign-banner-copy-mobile {
+    display: none;
+}
+
+.campaign-banner-countdown {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.site-header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 50;
+    background: rgba(250, 248, 245, 0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(201, 185, 143, 0.2);
+    transition: top 0.3s ease;
+}
+
+.campaign-header {
+    top: 56px;
+}
+
+.site-main {
+    padding-top: 80px;
+    transition: padding-top 0.3s ease;
+}
+
+.campaign-main {
+    padding-top: 136px;
+    transition: padding-top 0.3s ease;
+}
+
+.glow-sale-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    max-width: 500px;
+    margin: 0 auto 28px;
+    padding: 20px 28px;
+    border: 1px solid rgba(212, 175, 55, 0.8);
+    border-radius: 16px;
+    background: radial-gradient(ellipse at top, #285747, #12352D 72%);
+    color: #F8E8B0;
+    box-shadow: 0 12px 30px rgba(18, 53, 45, 0.16);
+}
+
+.glow-sale-kicker {
+    color: #E8D297;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 17px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.glow-sale-offer {
+    color: #FFF7D6;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(24px, 4vw, 32px);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+.glow-sale-dates {
+    color: rgba(255, 247, 214, 0.82);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+}
+
+.glow-sale-link {
+    margin-top: 5px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    background: #E8D297;
+    color: #12352D;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.product-sale-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 18px;
+    padding: 12px 20px;
+    background: #12352D;
+    color: #F8E8B0;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-align: center;
+}
+
+.product-sale-strip strong {
+    color: #FFF7D6;
+    text-transform: uppercase;
+}
+
 /* Float Animation for Particles */
 @keyframes float {
 
@@ -211,6 +334,50 @@ body {
         right: 16px;
         width: 44px;
         height: 44px;
+    }
+
+    .campaign-banner {
+        min-height: 78px;
+        padding: 8px 10px;
+        gap: 8px;
+    }
+
+    .campaign-banner > div:first-child {
+        flex-direction: column;
+        gap: 4px !important;
+    }
+
+    .campaign-banner > div:first-child > span:first-child,
+    .campaign-banner-copy {
+        display: none;
+    }
+
+    .campaign-banner-copy-mobile {
+        display: inline;
+        color: #F8E8B0;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        text-align: center;
+    }
+
+    .campaign-banner-copy {
+        font-size: 10px;
+        text-align: center;
+        letter-spacing: 0.02em;
+    }
+
+    .campaign-header {
+        top: 78px;
+    }
+
+    .campaign-main {
+        padding-top: 158px;
+    }
+
+    .glow-sale-card {
+        margin-bottom: 24px;
+        padding: 18px 16px;
     }
 }
 

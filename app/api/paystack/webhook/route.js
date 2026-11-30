@@ -295,7 +295,7 @@ async function handleRegularOrderPayment(data, timestamp) {
         streetAddress: metadata?.street_address,
         shippingFee: metadata?.shipping_fee || 0,
         discountActive: metadata?.discount_active || false,
-        discountPerItem: metadata?.discount_per_item || 0,
+        discountPercent: metadata?.discount_percent || 0,
         totalDiscount: metadata?.total_discount || 0,
         reference,
         paidAt: paid_at,

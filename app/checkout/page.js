@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { getCart, clearCart, INTERNATIONAL_COUNTRIES, INTERNATIONAL_RATE_RANGES, isInternationalShipping } from '../../lib/cart';
 import { generateReference, calculateCartTotalKobo, calculateDiscountKobo, formatAmount, validateEmail, validateNigerianPhone, hasVirtualProducts } from '../../lib/paystack';
 import { createOrder, saveOrder, markOrderAsPaid } from '../../lib/orders';
-import { isDiscountActive, getDiscountedPrice, DISCOUNT_AMOUNT } from '../../lib/discount';
+import { isDiscountActive, getDiscountedPrice, DISCOUNT_PERCENT } from '../../lib/discount';
 import PaystackPopup from '../../components/PaystackPopup';
 
 // Location data arrays
@@ -44,6 +44,7 @@ export default function CheckoutPage() {
     const [cart, setCart] = useState([]);
     const [loading, setLoading] = useState(true);
     const [processing, setProcessing] = useState(false);
+    const [discountActive, setDiscountActive] = useState(false);
     const [reference, setReference] = useState('');
     const [errors, setErrors] = useState({});
 
@@ -78,6 +79,16 @@ export default function CheckoutPage() {
 
     // Consultation date/time (for virtual products)
     const [consultationDateTime, setConsultationDateTime] = useState('');
+
+    useEffect(() => {
+        const refreshDiscount = () => setDiscountActive(isDiscountActive());
+        const initialUpdate = setTimeout(refreshDiscount, 0);
+        const timer = setInterval(refreshDiscount, 1000);
+        return () => {
+            clearTimeout(initialUpdate);
+            clearInterval(timer);
+        };
+    }, []);
 
     // Load cart and saved shipping selections on mount
     useEffect(() => {
@@ -198,9 +209,8 @@ export default function CheckoutPage() {
     const isInternational = isInternationalShipping(shippingRegion);
 
     // Calculate totals
-    const discountActive = isDiscountActive();
-    const subtotalKobo = calculateCartTotalKobo(cart); // Already discounted if active
-    const discountKobo = calculateDiscountKobo(cart);
+    const subtotalKobo = calculateCartTotalKobo(cart, discountActive); // Already discounted if active
+    const discountKobo = calculateDiscountKobo(cart, discountActive);
     const originalSubtotalKobo = subtotalKobo + discountKobo; // Original price total
     const shippingKobo = shippingFee * 100;
     const hasConsultations = hasVirtualProducts(cart);
@@ -390,7 +400,7 @@ export default function CheckoutPage() {
             delivery_timeline: isInternational ? 'DHL 3-5 business days (after shipping payment)' : (hasPhysicalProducts ? getDeliveryTimeline() : 'N/A'),
             street_address: isInternational ? intlAddress.street : (customer.address || 'N/A'),
             discount_active: discountActive,
-            discount_per_item: discountActive ? DISCOUNT_AMOUNT : 0,
+            discount_percent: discountActive ? DISCOUNT_PERCENT : 0,
             total_discount: discountActive ? discountKobo / 100 : 0,
             cart_items: JSON.stringify(cart.map(item => ({
                 name: item.name,
